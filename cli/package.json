@@ -1,0 +1,27 @@
+{
+  "name": "haath-cli",
+  "version": "0.1.0",
+  "description": "Haath control CLI: gateway, main ASMP server, status, config, dashboard",
+  "type": "module",
+  "bin": {
+    "haath": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "redis-memory-server": "^0.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5"
+  }
+}

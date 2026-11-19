@@ -1,1 +1,17 @@
 .clrun/
+
+# Testing — outputs, reports, and caches only (commit *.test.ts / specs as usual)
+coverage/
+**/coverage/
+.nyc_output/
+*.lcov
+.vitest/
+**/.vitest/
+test-results/
+**/test-results/
+playwright-report/
+**/playwright-report/
+playwright/.cache/
+**/playwright/.cache/
+junit.xml
+**/junit.xml

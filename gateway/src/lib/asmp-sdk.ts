@@ -5,5 +5,6 @@ export {
   createFetchHandler,
   InMemoryStore,
   SCPWorkflow as ASMPWorkflow,
+  visualizeFsm,
   type TransitionDef,
 } from "scp-sdk";

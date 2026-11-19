@@ -2,49 +2,28 @@ import {
   ASMPWorkflow,
   createFetchHandler,
   InMemoryStore,
-  type TransitionDef,
 } from "@/lib/asmp-sdk";
 import {
   haathConfigSchema,
   readHaathConfig,
   writeHaathConfig,
+  toSafeHaathConfigJson,
   type HaathConfig,
 } from "@/lib/haath-store";
 import { HAATH_ASMP_BASE_PATH } from "@/lib/constants";
-
-const transitions: TransitionDef[] = [
-  {
-    from_state: "HOME",
-    action: "go_agent",
-    to_state: "AGENT",
-    is_critical: false,
-  },
-  {
-    from_state: "HOME",
-    action: "go_waterfall",
-    to_state: "WATERFALL",
-    is_critical: false,
-  },
-  {
-    from_state: "AGENT",
-    action: "back",
-    to_state: "HOME",
-    is_critical: false,
-  },
-  {
-    from_state: "WATERFALL",
-    action: "back",
-    to_state: "HOME",
-    is_critical: false,
-  },
-];
+import { buildGatewayMermaid } from "@/lib/gateway-fsm";
+import {
+  GATEWAY_ASMP_INITIAL_STATE,
+  GATEWAY_ASMP_TRANSITIONS,
+  GATEWAY_ASMP_WORKFLOW_ID,
+} from "@/lib/gateway-workflow-spec";
 
 const store = new InMemoryStore();
 
 const workflow = new ASMPWorkflow(
-  "haath-gateway-config",
-  "HOME",
-  transitions,
+  GATEWAY_ASMP_WORKFLOW_ID,
+  GATEWAY_ASMP_INITIAL_STATE,
+  GATEWAY_ASMP_TRANSITIONS,
   "http://127.0.0.1:28657/asmp",
 );
 
@@ -77,7 +56,7 @@ workflow.tool(
     const cfg = await readHaathConfig();
     const next = { ...r, data: { ...r.data, config: cfg } };
     store.set(runId, next);
-    return { ok: true, config: cfg };
+    return { ok: true, config: toSafeHaathConfigJson(cfg) };
   },
   {
     description: "Load haath.json from disk into run data (required before save_config if run is empty)",
@@ -90,7 +69,7 @@ workflow.tool(
   "get_config_live",
   async () => {
     const cfg = await readHaathConfig();
-    return { config: cfg };
+    return { config: toSafeHaathConfigJson(cfg) };
   },
   {
     description: "Read ~/.haath/haath.json from disk without changing the run",
@@ -111,7 +90,7 @@ workflow.tool(
     );
     const next = { ...r, data: { ...r.data, config: saved } };
     store.set(runId, next);
-    return { ok: true, config: saved };
+    return { ok: true, config: toSafeHaathConfigJson(saved) };
   },
   {
     description: "Validate run data.config and write ~/.haath/haath.json",
@@ -127,7 +106,7 @@ workflow.tool(
     const saved = await writeHaathConfig(cfg);
     const next = { ...r, data: { ...r.data, config: saved } };
     store.set(runId, next);
-    return { ok: true, config: saved };
+    return { ok: true, config: toSafeHaathConfigJson(saved) };
   },
   {
     description: "Replace entire config from JSON body (validated) and save to disk",
@@ -138,7 +117,10 @@ workflow.tool(
 workflow.resource(
   "HOME",
   "haath.json",
-  async () => readHaathConfig(),
+  async () => {
+    const cfg = await readHaathConfig();
+    return JSON.stringify(toSafeHaathConfigJson(cfg), null, 2);
+  },
   { name: "haath.json", mime_type: "application/json" },
 );
 
@@ -172,7 +154,7 @@ workflow.tool(
     if (!rec) throw new Error("run not found");
     const next = { ...rec, data: { ...rec.data, config: cfg } };
     store.set(runId, next);
-    return { ok: true, config: cfg };
+    return { ok: true, config: toSafeHaathConfigJson(cfg) };
   },
   { description: "Reload run.config from disk", expects: {} },
 );
@@ -207,7 +189,7 @@ workflow.tool(
     if (!rec) throw new Error("run not found");
     const next = { ...rec, data: { ...rec.data, config: cfg } };
     store.set(runId, next);
-    return { ok: true, config: cfg };
+    return { ok: true, config: toSafeHaathConfigJson(cfg) };
   },
   { description: "Reload run.config from disk", expects: {} },
 );
@@ -231,4 +213,14 @@ export function resolveAsmpPublicBase(request: Request): string {
 export function handleAsmpRequest(request: Request): Promise<Response> {
   workflow.base_url = resolveAsmpPublicBase(request).replace(/\/$/, "");
   return fetchHandler(request);
+}
+
+/** Mermaid source for the gateway-embedded ASMP workflow; optional run highlights current state. */
+export function getGatewayEmbeddedMermaid(runId: string | null): string {
+  let current: string | null = null;
+  if (runId) {
+    const r = store.get(runId);
+    if (r) current = r.state;
+  }
+  return buildGatewayMermaid(current);
 }

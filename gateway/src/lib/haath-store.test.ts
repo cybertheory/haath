@@ -4,9 +4,11 @@ import path from "path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   defaultHaathConfig,
+  haathConfigSchema,
   patchHaathConfig,
   readHaathConfig,
   resolveHaathPaths,
+  toSafeHaathConfigJson,
   writeHaathConfig,
 } from "./haath-store";
 
@@ -69,11 +71,65 @@ describe("haath-store", () => {
     expect(next.agent.name).toBe("Haath");
   });
 
+  it("patchHaathConfig merges model", async () => {
+    await writeHaathConfig(defaultHaathConfig());
+    const a = await patchHaathConfig({
+      model: { provider: "openai", modelId: "gpt-4o" },
+    });
+    expect(a.model?.provider).toBe("openai");
+    expect(a.model?.modelId).toBe("gpt-4o");
+    const b = await patchHaathConfig({ model: { notes: "primary" } });
+    expect(b.model?.provider).toBe("openai");
+    expect(b.model?.notes).toBe("primary");
+  });
+
+  it("patchHaathConfig sets apiKey and null clears it", async () => {
+    await writeHaathConfig(defaultHaathConfig());
+    const withKey = await patchHaathConfig({
+      model: { apiKey: "secret-token" },
+    });
+    expect(withKey.model?.apiKey).toBe("secret-token");
+    const cleared = await patchHaathConfig({ model: { apiKey: null } });
+    expect(cleared.model?.apiKey).toBe("");
+  });
+
+  it("patchHaathConfig merges asmpServer", async () => {
+    await writeHaathConfig(defaultHaathConfig());
+    const a = await patchHaathConfig({
+      asmpServer: { startCommand: "echo asmp", healthPath: "/health" },
+    });
+    expect(a.asmpServer?.startCommand).toBe("echo asmp");
+    expect(a.asmpServer?.healthPath).toBe("/health");
+    const b = await patchHaathConfig({ asmpServer: { cwd: "/tmp" } });
+    expect(b.asmpServer?.startCommand).toBe("echo asmp");
+    expect(b.asmpServer?.cwd).toBe("/tmp");
+  });
+
   it("defaultHaathConfig matches schema", () => {
     const d = defaultHaathConfig();
     expect(d).toMatchObject({
       version: 1,
       agent: expect.objectContaining({ name: "Haath" }),
     });
+  });
+
+  it("toSafeHaathConfigJson strips apiKey and sets hasApiKey", async () => {
+    await writeHaathConfig(
+      haathConfigSchema.parse({
+        ...defaultHaathConfig(),
+        model: {
+          provider: "openrouter",
+          modelId: "x",
+          baseUrl: "",
+          apiKeyEnvVar: "",
+          apiKey: "sk-test",
+          notes: "",
+        },
+      }),
+    );
+    const c = await readHaathConfig();
+    const safe = toSafeHaathConfigJson(c);
+    expect(safe.model?.hasApiKey).toBe(true);
+    expect(safe.model).not.toHaveProperty("apiKey");
   });
 });

@@ -6,6 +6,42 @@ The central idea: **the model does not “see every tool at once.”** It sees t
 
 ---
 
+## Quickstart
+
+```bash
+npm install -g haath
+haath init
+haath start
+```
+
+Open **http://127.0.0.1:28657** for the dashboard. Stop with **Ctrl+C** or **`haath stop`**. **`haath start --prod`** runs the gateway in production mode (**`next start`**).
+
+**Send a message to the agent**
+
+```bash
+haath agent -m "What should I focus on this hour?"
+```
+
+```http
+POST http://127.0.0.1:28657/api/v1/agent/message
+Content-Type: application/json
+
+{"message":"…"}
+```
+
+You get `{"reply":"…"}`. Configure the model and **API key** under **dashboard → LLM Gateway** (OpenRouter by default, or enable **Waterfall** and set the gateway URL). The key is stored in **`~/.haath/haath.json`** as **`model.apiKey`** (never returned by the HTTP API). The agent runs actions only through the **`clrun`** tool (shell and ASMP remote-CLI).
+
+Other commands: **`haath status`**, **`haath dashboard`**, **`haath --help`**.
+
+**Developing from source** (from a repo checkout)
+
+```bash
+npm install && npm run build
+haath init && haath start
+```
+
+---
+
 ## Diagrams
 
 ### Architecture at a glance
@@ -161,7 +197,7 @@ Tests use Vitest; set `HAATH_DATA_DIR` to a temp directory if you need to isolat
 
 Then open `http://localhost:28657` for the UI.
 
-**REST (configuration):** `GET` / `PUT` / `PATCH` [`/api/v1/config`](gateway/src/app/api/v1/config/route.ts); `GET` / `PATCH` [`/api/v1/config/agent`](gateway/src/app/api/v1/config/agent/route.ts) and [`/api/v1/config/waterfall`](gateway/src/app/api/v1/config/waterfall/route.ts); [`/api/v1/meta`](gateway/src/app/api/v1/meta/route.ts) (ASMP base URL and API index); [`/api/v1/health`](gateway/src/app/api/v1/health/route.ts). Legacy **`GET` / `PUT` `/api/haath`** still matches the same [config schema](gateway/src/lib/haath-store.ts).
+**REST (configuration):** `GET` / `PUT` / `PATCH` [`/api/v1/config`](gateway/src/app/api/v1/config/route.ts); `GET` / `PATCH` [`/api/v1/config/agent`](gateway/src/app/api/v1/config/agent/route.ts) and [`/api/v1/config/waterfall`](gateway/src/app/api/v1/config/waterfall/route.ts); [`POST /api/v1/agent/message`](gateway/src/app/api/v1/agent/message/route.ts) (one-shot reply; OpenRouter / Waterfall from dashboard + env key; **clrun-only** tool for execution and ASMP stepping); [`/api/v1/meta`](gateway/src/app/api/v1/meta/route.ts) (ASMP base URL and API index); [`/api/v1/health`](gateway/src/app/api/v1/health/route.ts). Legacy **`GET` / `PUT` `/api/haath`** still matches the same [config schema](gateway/src/lib/haath-store.ts).
 
 **ASMP on the same port:** the gateway mounts an [ASMP TypeScript SDK](https://github.com/cybertheory/asmp/tree/main/sdks/typescript) workflow at **`/asmp`** ([`gateway-asmp.ts`](gateway/src/lib/gateway-asmp.ts)) so agents can attach **clrun** in dynamic ASMP remote-CLI mode using that URL (e.g. `http://localhost:28657/asmp` or your public origin). See the [clrun](https://github.com/cybertheory/clrun) README for the exact invocation. The UI uses Tailwind and **shadcn-style** primitives under `gateway/src/components/ui/`.
 
@@ -171,7 +207,8 @@ The **workflow server** the agent uses to execute work. The FSM acts as a **stru
 
 - Actions are exposed in ways agents can drive reliably—including **CLI-shaped** flows via ASMP’s dynamic CLI and clrun’s ASMP integration.
 - The agent can **dynamically modify** the FSM on the ASMP server as new requirements appear (new branches, states, or refinements), which is what makes Haath **trainable** in the structural sense—not only weight updates, but **workflow evolution**.
-- **Pre-shipped workflows** encode important skills: web search, password management, browser automation, **Waterfall / LLM gateway** observability, and more—so new deployments are useful before custom training.
+- The **standalone `asmp-server`** ships with a **circular preset** (`ENTRY` → `PLAN_CHANGE` → `APPLY_RESTART` → `VERIFY_RECONNECT` → `ENTRY`): each state includes hints, dynamic CLI options, and tools that explain how to edit **`~/.haath/asmp-server.json`**, **restart** the process so config reloads, and **reconnect** with **clrun** before looping home.
+- **Pre-shipped workflows** (broader Haath story) can also encode domain skills: search, secrets, browser automation, **Waterfall / LLM gateway** observability, and more—so new deployments are useful before custom training.
 
 ### The CLI Broker ([clrun](https://github.com/cybertheory/clrun))
 

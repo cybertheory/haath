@@ -7,6 +7,7 @@ import { GET as getAgent, PATCH as patchAgent } from "./config/agent/route";
 import { GET as getWaterfall, PATCH as patchWaterfall } from "./config/waterfall/route";
 import { GET as getHealth } from "./health/route";
 import { GET as getMeta } from "./meta/route";
+import { GET as getFsmGateway } from "./fsm/gateway/route";
 
 describe("API v1 routes", () => {
   let tmp: string;
@@ -46,7 +47,10 @@ describe("API v1 routes", () => {
       }),
     );
     expect(res.status).toBe(200);
-    const j = (await res.json()) as { agent: { name: string } };
+    const j = (await res.json()) as {
+      agent: { name: string };
+      waterfall: { enabled: boolean };
+    };
     expect(j.agent.name).toBe("Z");
     expect(j.waterfall.enabled).toBe(true);
   });
@@ -159,5 +163,28 @@ describe("API v1 routes", () => {
     expect(j.asmp.publicBaseUrl).toMatch(/^https?:\/\//);
     expect(j.asmp.clrunDocsUrl).toContain("clrun");
     expect(j.api.v1.config).toBe("/api/v1/config");
+    expect(j.api.v1.fsmGateway).toBe("/api/v1/fsm/gateway");
+    expect(j.api.v1.status).toBe("/api/v1/status");
+    expect(j.api.v1.agentMessage).toBe("/api/v1/agent/message");
+    expect(
+      (j as { agentLoop?: { env: string } }).agentLoop?.env,
+    ).toBe("HAATH_AGENT_LOOP=1");
+    const m = j as {
+      haathCli?: { asmpReload: string };
+      asmpServerConfigAbsolutePath?: string;
+    };
+    expect(m.haathCli?.asmpReload).toBe("haath asmp reload");
+    expect(m.asmpServerConfigAbsolutePath).toContain("asmp-server.json");
+  });
+
+  it("GET /api/v1/fsm/gateway returns mermaid JSON", async () => {
+    const res = await getFsmGateway(
+      new Request("http://localhost/api/v1/fsm/gateway"),
+    );
+    expect(res.status).toBe(200);
+    const j = (await res.json()) as { workflowId: string; mermaid: string };
+    expect(j.workflowId).toBe("haath-gateway-config");
+    expect(j.mermaid).toContain("flowchart LR");
+    expect(j.mermaid).toContain("HOME");
   });
 });

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+
+# testing outputs & caches
+coverage/
+.vitest/
+test-results/
+*.lcov

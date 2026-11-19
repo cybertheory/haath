@@ -1,0 +1,36 @@
+{
+  "name": "haath",
+  "version": "0.1.0",
+  "description": "Haath agent gateway, standalone ASMP server, embedded Redis (optional), and haath CLI",
+  "type": "module",
+  "bin": {
+    "haath": "./cli/dist/index.js"
+  },
+  "files": [
+    "cli/dist",
+    "cli/package.json",
+    "gateway",
+    "asmp-server",
+    "scripts/postinstall.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "build": "npm run build --prefix cli && npm run build --prefix asmp-server && npm run build --prefix gateway",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "haath",
+    "asmp",
+    "agent",
+    "gateway"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cybertheory/haath.git"
+  }
+}

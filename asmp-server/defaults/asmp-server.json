@@ -1,0 +1,65 @@
+{
+  "_comment": "Keep in sync with asmp-server/src/workflow-preset.ts (HAATH_STANDALONE_*).",
+  "port": 28658,
+  "host": "127.0.0.1",
+  "workflow": {
+    "id": "haath-standalone-loop",
+    "initialState": "ENTRY",
+    "transitions": [
+      {
+        "from_state": "ENTRY",
+        "action": "plan_change",
+        "to_state": "PLAN_CHANGE",
+        "is_critical": false
+      },
+      {
+        "from_state": "ENTRY",
+        "action": "skip_to_restart",
+        "to_state": "APPLY_RESTART",
+        "is_critical": false
+      },
+      {
+        "from_state": "ENTRY",
+        "action": "skip_to_reconnect",
+        "to_state": "VERIFY_RECONNECT",
+        "is_critical": false
+      },
+      {
+        "from_state": "PLAN_CHANGE",
+        "action": "apply_restart",
+        "to_state": "APPLY_RESTART",
+        "is_critical": false
+      },
+      {
+        "from_state": "PLAN_CHANGE",
+        "action": "back_home",
+        "to_state": "ENTRY",
+        "is_critical": false
+      },
+      {
+        "from_state": "APPLY_RESTART",
+        "action": "verify_reconnect",
+        "to_state": "VERIFY_RECONNECT",
+        "is_critical": false
+      },
+      {
+        "from_state": "APPLY_RESTART",
+        "action": "back_plan",
+        "to_state": "PLAN_CHANGE",
+        "is_critical": false
+      },
+      {
+        "from_state": "VERIFY_RECONNECT",
+        "action": "cycle_complete",
+        "to_state": "ENTRY",
+        "is_critical": false
+      },
+      {
+        "from_state": "VERIFY_RECONNECT",
+        "action": "back_restart",
+        "to_state": "APPLY_RESTART",
+        "is_critical": false
+      }
+    ]
+  }
+}

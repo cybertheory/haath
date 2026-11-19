@@ -10,8 +10,12 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# testing (outputs & caches — see repo root .gitignore too)
 /coverage
+/.vitest/
+/test-results/
+/playwright-report/
+junit.xml
 
 # next.js
 /.next/
